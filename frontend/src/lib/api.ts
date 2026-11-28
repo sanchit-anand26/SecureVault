@@ -63,3 +63,16 @@ export const createItem = (token: string, item: EncryptedItem) =>
 
 export const deleteItem = (token: string, id: number) =>
   request<void>(`/vault/items/${id}`, { method: "DELETE", token });
+
+export const updateItem = (token: string, id: number, item: EncryptedItem) =>
+  request<ServerItem>(`/vault/items/${id}`, { method: "PUT", body: item, token });
+
+export interface AuditLogEntry {
+  id: number;
+  event: string;
+  ip: string | null;
+  created_at: string;
+}
+
+export const getAuditLogs = (token: string, limit = 100) =>
+  request<AuditLogEntry[]>(`/audit/logs?limit=${limit}`, { token });
