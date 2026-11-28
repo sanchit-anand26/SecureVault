@@ -1,17 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import AddItemForm from "./AddItemForm";
 import type { VaultItemData } from "@/lib/vault-crypto";
 
 export default function ItemCard({
   data,
+  flags,
   onDelete,
+  onEdit,
 }: {
   data: VaultItemData | null;
+  flags: string[];
   onDelete: () => void;
+  onEdit: (data: VaultItemData) => Promise<void>;
 }) {
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   function confirmDelete() {
     if (window.confirm("Delete this item? This cannot be undone.")) onDelete();
@@ -32,11 +38,32 @@ export default function ItemCard({
     );
   }
 
+  if (editing) {
+    return (
+      <AddItemForm
+        heading="Edit item"
+        submitLabel="Save changes"
+        initial={data}
+        onSubmit={async (d) => {
+          await onEdit(d);
+          setEditing(false);
+        }}
+        onCancel={() => setEditing(false)}
+      />
+    );
+  }
+
   return (
     <div className="card">
       <div className="row spread">
-        <strong>{data.title}</strong>
-        <button className="danger" onClick={confirmDelete}>Delete</button>
+        <span>
+          <strong>{data.title}</strong>
+          {flags.map((f) => <span key={f} className="flag">{f}</span>)}
+        </span>
+        <span className="row">
+          <button onClick={() => setEditing(true)}>Edit</button>
+          <button className="danger" onClick={confirmDelete}>Delete</button>
+        </span>
       </div>
       {data.url && <p className="muted">{data.url}</p>}
       {data.username && <p className="muted">{data.username}</p>}
