@@ -1,10 +1,14 @@
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.audit import LOGIN_FAILED, LOGIN_SUCCESS, SIGNUP, log_event
+from app.config import settings
 from app.database import get_db
-from app.models import User
+from app.models import AuditLog, User
 from app.schemas import LoginIn, SaltOut, SignupIn, TokenOut, UserOut
 from app.security import (
     DUMMY_HASH,
@@ -28,6 +32,25 @@ def get_current_user(
     if not user:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
     return user
+
+
+def _too_many_failures(db: Session, request: Request) -> bool:
+    """Throttle by IP using the audit log, so unknown emails count too and the
+    response never reveals whether an account exists."""
+    ip = request.client.host if request.client else None
+    if ip is None:
+        return False
+    since = datetime.now(timezone.utc) - timedelta(minutes=settings.login_window_minutes)
+    failures = (
+        db.query(func.count(AuditLog.id))
+        .filter(
+            AuditLog.event == LOGIN_FAILED,
+            AuditLog.ip == ip,
+            AuditLog.created_at >= since,
+        )
+        .scalar()
+    )
+    return failures >= settings.login_max_failures
 
 
 @router.post("/signup", response_model=TokenOut, status_code=201)
@@ -54,6 +77,12 @@ def get_salt(email: str, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenOut)
 def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
+    if _too_many_failures(db, request):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many failed attempts. Try again in a few minutes.",
+            headers={"Retry-After": str(settings.login_window_minutes * 60)},
+        )
     user = db.query(User).filter(User.email == data.email.lower()).first()
     valid = verify_auth_key(user.auth_hash if user else DUMMY_HASH, data.auth_key)
     if not user or not valid:
