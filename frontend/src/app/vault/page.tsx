@@ -1,16 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AddItemForm from "@/components/AddItemForm";
 import ItemCard from "@/components/ItemCard";
-import { ApiError, createItem, deleteItem, listItems } from "@/lib/api";
+import SecurityScore from "@/components/SecurityScore";
+import { ApiError, createItem, deleteItem, listItems, updateItem } from "@/lib/api";
+import { parseServerDate } from "@/lib/dates";
 import { useSession } from "@/lib/session";
 import { decryptItem, encryptItem, type VaultItemData } from "@/lib/vault-crypto";
+import { analyzeVault } from "@/lib/vault-health";
 
 interface Entry {
   id: number;
   data: VaultItemData | null; // null = could not be decrypted
+  updatedAt: Date;
 }
 
 export default function VaultPage() {
@@ -38,10 +43,11 @@ export default function VaultPage() {
       const raw = await listItems(session.token);
       const decrypted = await Promise.all(
         raw.map(async (item): Promise<Entry> => {
+          const updatedAt = parseServerDate(item.updated_at);
           try {
-            return { id: item.id, data: await decryptItem(session.encKey, item) };
+            return { id: item.id, data: await decryptItem(session.encKey, item), updatedAt };
           } catch {
-            return { id: item.id, data: null };
+            return { id: item.id, data: null, updatedAt };
           }
         })
       );
@@ -57,10 +63,38 @@ export default function VaultPage() {
     else load();
   }, [session, router, load]);
 
+  const report = useMemo(
+    () =>
+      analyzeVault(
+        entries.flatMap((e) =>
+          e.data ? [{ id: e.id, password: e.data.password, updatedAt: e.updatedAt }] : []
+        )
+      ),
+    [entries]
+  );
+
+  function flagsFor(id: number): string[] {
+    return [
+      report.weak.includes(id) && "Weak",
+      report.reused.includes(id) && "Reused",
+      report.old.includes(id) && "Old",
+    ].filter((f): f is string => typeof f === "string");
+  }
+
   async function onAdd(data: VaultItemData) {
     if (!session) return;
     try {
       await createItem(session.token, await encryptItem(session.encKey, data));
+      await load();
+    } catch (err) {
+      handleError(err);
+    }
+  }
+
+  async function onEdit(id: number, data: VaultItemData) {
+    if (!session) return;
+    try {
+      await updateItem(session.token, id, await encryptItem(session.encKey, data));
       await load();
     } catch (err) {
       handleError(err);
@@ -86,15 +120,25 @@ export default function VaultPage() {
           <h1>Your vault</h1>
           <span className="muted">{session.email}</span>
         </div>
-        <button onClick={() => { setSession(null); router.push("/"); }}>Log out</button>
+        <div className="nav">
+          <Link href="/audit">Activity</Link>
+          <button onClick={() => { setSession(null); router.push("/"); }}>Log out</button>
+        </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      <AddItemForm onAdd={onAdd} />
+      <SecurityScore report={report} total={entries.filter((e) => e.data).length} />
+      <AddItemForm onSubmit={onAdd} />
       {entries.length === 0 ? (
         <p className="muted">Nothing saved yet. Add your first item above.</p>
       ) : (
         entries.map((e) => (
-          <ItemCard key={e.id} data={e.data} onDelete={() => onDelete(e.id)} />
+          <ItemCard
+            key={e.id}
+            data={e.data}
+            flags={flagsFor(e.id)}
+            onDelete={() => onDelete(e.id)}
+            onEdit={(d) => onEdit(e.id, d)}
+          />
         ))
       )}
     </main>
