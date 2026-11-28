@@ -4,6 +4,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "SecureVault"
     database_url: str = "sqlite:///./securevault.db"
+    secret_key: str = "change-me"
+    token_expire_minutes: int = 30
+    # Comma-separated list of allowed frontend origins.
+    cors_origins: str = "http://localhost:3000"
 
     model_config = SettingsConfigDict(env_file=".env")
 

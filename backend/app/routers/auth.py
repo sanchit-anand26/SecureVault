@@ -1,0 +1,70 @@
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from app.audit import LOGIN_FAILED, LOGIN_SUCCESS, SIGNUP, log_event
+from app.database import get_db
+from app.models import User
+from app.schemas import LoginIn, SaltOut, SignupIn, TokenOut, UserOut
+from app.security import (
+    DUMMY_HASH,
+    create_access_token,
+    decode_access_token,
+    fake_salt,
+    hash_auth_key,
+    verify_auth_key,
+)
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+bearer = HTTPBearer()
+
+
+def get_current_user(
+    creds: HTTPAuthorizationCredentials = Depends(bearer),
+    db: Session = Depends(get_db),
+) -> User:
+    user_id = decode_access_token(creds.credentials)
+    user = db.get(User, user_id) if user_id else None
+    if not user:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
+    return user
+
+
+@router.post("/signup", response_model=TokenOut, status_code=201)
+def signup(data: SignupIn, request: Request, db: Session = Depends(get_db)):
+    email = data.email.lower()
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+    user = User(
+        email=email, kdf_salt=data.kdf_salt, auth_hash=hash_auth_key(data.auth_key)
+    )
+    db.add(user)
+    db.flush()  # assigns user.id
+    log_event(db, SIGNUP, user.id, request)
+    db.commit()
+    db.refresh(user)
+    return TokenOut(access_token=create_access_token(user.id))
+
+
+@router.get("/salt", response_model=SaltOut)
+def get_salt(email: str, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == email.lower()).first()
+    return SaltOut(kdf_salt=user.kdf_salt if user else fake_salt(email))
+
+
+@router.post("/login", response_model=TokenOut)
+def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == data.email.lower()).first()
+    valid = verify_auth_key(user.auth_hash if user else DUMMY_HASH, data.auth_key)
+    if not user or not valid:
+        log_event(db, LOGIN_FAILED, user.id if user else None, request)
+        db.commit()
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
+    log_event(db, LOGIN_SUCCESS, user.id, request)
+    db.commit()
+    return TokenOut(access_token=create_access_token(user.id))
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: User = Depends(get_current_user)):
+    return user

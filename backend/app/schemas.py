@@ -1,0 +1,56 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
+class SignupIn(BaseModel):
+    email: str = Field(pattern=EMAIL_PATTERN, max_length=255)
+    kdf_salt: str = Field(min_length=16, max_length=64)
+    auth_key: str = Field(min_length=32, max_length=256)
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=255)
+    auth_key: str = Field(min_length=32, max_length=256)
+
+
+class SaltOut(BaseModel):
+    kdf_salt: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+
+
+class VaultItemIn(BaseModel):
+    ciphertext: str = Field(min_length=1, max_length=20000)
+    iv: str = Field(min_length=12, max_length=32)
+
+
+class VaultItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ciphertext: str
+    iv: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class AuditLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event: str
+    ip: str | None
+    created_at: datetime
