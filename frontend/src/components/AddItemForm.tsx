@@ -2,36 +2,55 @@
 
 import { useState, type FormEvent } from "react";
 import { generatePassword } from "@/lib/generator";
+import { passwordStrength, STRENGTH_LABELS } from "@/lib/strength";
 import type { VaultItemData } from "@/lib/vault-crypto";
 
+interface Props {
+  onSubmit: (data: VaultItemData) => Promise<void>;
+  initial?: VaultItemData; // set when editing an existing item
+  heading?: string;
+  submitLabel?: string;
+  onCancel?: () => void;
+}
+
 export default function AddItemForm({
-  onAdd,
-}: {
-  onAdd: (data: VaultItemData) => Promise<void>;
-}) {
-  const [title, setTitle] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [url, setUrl] = useState("");
+  onSubmit,
+  initial,
+  heading = "Add an item",
+  submitLabel = "Save item",
+  onCancel,
+}: Props) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [username, setUsername] = useState(initial?.username ?? "");
+  const [password, setPassword] = useState(initial?.password ?? "");
+  const [url, setUrl] = useState(initial?.url ?? "");
   const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      await onAdd({ title, username, password, url: url || undefined });
-      setTitle("");
-      setUsername("");
-      setPassword("");
-      setUrl("");
+      await onSubmit({
+        title,
+        username,
+        password,
+        url: url || undefined,
+        notes: initial?.notes,
+      });
+      if (!initial) {
+        setTitle("");
+        setUsername("");
+        setPassword("");
+        setUrl("");
+      }
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form className="card" onSubmit={onSubmit}>
-      <h2>Add an item</h2>
+    <form className="card" onSubmit={handleSubmit}>
+      <h2>{heading}</h2>
       <label className="field">
         <span>Name</span>
         <input required value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -50,14 +69,22 @@ export default function AddItemForm({
             Generate
           </button>
         </div>
+        {password && (
+          <small className="muted">
+            Strength: {STRENGTH_LABELS[passwordStrength(password)]}
+          </small>
+        )}
       </label>
       <label className="field">
         <span>Website (optional)</span>
         <input value={url} onChange={(e) => setUrl(e.target.value)} />
       </label>
-      <button className="primary" type="submit" disabled={busy}>
-        {busy ? "Saving..." : "Save item"}
-      </button>
+      <div className="row">
+        <button className="primary" type="submit" disabled={busy}>
+          {busy ? "Saving..." : submitLabel}
+        </button>
+        {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
+      </div>
     </form>
   );
 }
