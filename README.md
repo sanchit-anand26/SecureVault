@@ -1,41 +1,65 @@
 # SecureVault
 
-Zero-knowledge password and secrets manager.
+A zero-knowledge password manager. Everything is encrypted in your browser, so the server only ever stores data it cannot read.
 
-- Client-side encryption (server stores only ciphertext)
-- Master password never leaves the browser
-- Password generator, security score, audit logs
+![CI](https://github.com/<your-username>/securevault/actions/workflows/ci.yml/badge.svg)
 
-**Stack:** Next.js, FastAPI, SQLAlchemy (SQLite for dev, PostgreSQL optional)
+## Features
+- Signup and login with a master password that never leaves the browser
+- AES-256-GCM client-side encryption (PBKDF2 + HKDF key derivation)
+- Add, edit, delete, show and copy vault items
+- Secure password generator (Web Crypto, no modulo bias)
+- Security score: weak, reused and old passwords (computed client-side)
+- Activity log with failed-login visibility, plus login throttling
+- Docker Compose setup and GitHub Actions CI
 
-## Run backend
+## Architecture
+```mermaid
+flowchart LR
+  B["Browser: Next.js + Web Crypto"] -- "ciphertext + derived auth key" --> A["FastAPI"]
+  A --> D[("PostgreSQL / SQLite")]
+```
+The browser derives two independent keys from your master password: an encryption key (never sent anywhere) and an auth key (sent for login, then hashed again with Argon2 on the server).
+
+More detail: [docs/crypto.md](docs/crypto.md) (design and threat model) and [docs/security.md](docs/security.md) (hardening and limitations).
+
+## Quick start (Docker)
+```bash
+cp .env.example .env
+# set SECRET_KEY in .env:  python -c "import secrets; print(secrets.token_hex(32))"
+docker compose up --build
+```
+Open http://localhost:3000. The frontend needs `frontend/package-lock.json` (created by `npm install`) to be committed.
+
+## Run locally without Docker
+Backend (Python 3.12):
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload
-pytest
 ```
-
-## Run frontend (Node 20+)
+Frontend (Node 20+):
 ```bash
 cd frontend
 cp .env.local.example .env.local
 npm install
-npm test
 npm run dev
 ```
 
-Crypto design and threat model: [docs/crypto.md](docs/crypto.md)
+## Tests
+```bash
+cd backend && pytest
+cd frontend && npm test
+```
 
-## Status
-- [x] Backend skeleton
-- [x] Auth (zero-knowledge signup/login, JWT)
-- [x] Encrypted vault CRUD (server stores only ciphertext)
-- [ ] Password generator (client-side, Web Crypto)
-- [x] Audit logs (login, signup, vault changes)
-- [ ] Security score (computed client-side)
-- [x] Client-side crypto and password generator (`frontend/src/lib`)
-- [x] Frontend UI: signup, login, vault list/add/delete
-- [ ] Edit items, security score dashboard, audit log page
+## Screenshots
+Add images to `docs/screenshots/` and reference them here (login, vault with security score, activity page).
+
+## Future work
+- Master password change and encrypted export/backup
+- Secure sharing (public-key crypto)
+- Argon2id via WASM instead of PBKDF2
+- Database migrations (Alembic) and 2FA
+- Browser extension for autofill
