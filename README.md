@@ -18,10 +18,24 @@ uvicorn app.main:app --reload
 pytest
 ```
 
+## Run frontend (Node 20+)
+```bash
+cd frontend
+cp .env.local.example .env.local
+npm install
+npm test
+npm run dev
+```
+
+Crypto design and threat model: [docs/crypto.md](docs/crypto.md)
+
 ## Status
 - [x] Backend skeleton
-- [ ] Auth
-- [ ] Encrypted vault CRUD
-- [ ] Password generator
-- [ ] Security score and audit logs
-- [ ] Frontend
+- [x] Auth (zero-knowledge signup/login, JWT)
+- [x] Encrypted vault CRUD (server stores only ciphertext)
+- [ ] Password generator (client-side, Web Crypto)
+- [x] Audit logs (login, signup, vault changes)
+- [ ] Security score (computed client-side)
+- [x] Client-side crypto and password generator (`frontend/src/lib`)
+- [x] Frontend UI: signup, login, vault list/add/delete
+- [ ] Edit items, security score dashboard, audit log page

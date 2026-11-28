@@ -1,0 +1,52 @@
+:root {
+  --bg: #eceff2;
+  --surface: #ffffff;
+  --ink: #16222c;
+  --muted: #5b6b78;
+  --line: #cbd3da;
+  --accent: #0e5a66;
+  --accent-ink: #ffffff;
+  --danger: #a12d2d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12181d;
+    --surface: #1a232a;
+    --ink: #e6ecf0;
+    --muted: #93a3af;
+    --line: #2b3943;
+    --accent: #5cc2cf;
+    --accent-ink: #0c1a1d;
+    --danger: #e07a7a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+h1 { font-size: 1.75rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 1.1rem; margin: 0 0 12px; }
+p { margin: 0 0 12px; }
+a { color: var(--accent); }
+.page { max-width: 640px; margin: 0 auto; padding: 48px 16px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+.muted { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.field { display: block; margin-bottom: 12px; }
+.field span { display: block; font-size: 0.875rem; color: var(--muted); margin-bottom: 4px; }
+input { width: 100%; padding: 9px 10px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > input { flex: 1; }
+.spread { justify-content: space-between; }
+button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: wait; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.danger { color: var(--danger); }
+.error { color: var(--danger); margin: 0 0 12px; }
+.secret { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; word-break: break-all; }
+.notice { border-left: 3px solid var(--accent); padding: 4px 12px; margin-bottom: 16px; color: var(--muted); }
