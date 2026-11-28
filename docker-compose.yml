@@ -1,10 +1,42 @@
-# Optional: only needed if you want PostgreSQL instead of SQLite
+# Full stack: PostgreSQL + FastAPI backend + Next.js frontend
+#   cp .env.example .env   (then set SECRET_KEY)
+#   docker compose up --build
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: securevault
-      POSTGRES_PASSWORD: securevault
+      POSTGRES_PASSWORD: securevault # development only; the DB port is not published
       POSTGRES_DB: securevault
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securevault"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://securevault:securevault@db:5432/securevault
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see .env.example)}
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
-      - "5432:5432"
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
