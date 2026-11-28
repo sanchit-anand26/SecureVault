@@ -50,3 +50,8 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .error { color: var(--danger); margin: 0 0 12px; }
 .secret { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; word-break: break-all; }
 .notice { border-left: 3px solid var(--accent); padding: 4px 12px; margin-bottom: 16px; color: var(--muted); }
+.score { font-size: 2rem; font-weight: 600; }
+.meter { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
+.meter > div { height: 100%; background: var(--accent); }
+.flag { font-size: 0.8rem; border: 1px solid var(--danger); color: var(--danger); border-radius: 999px; padding: 0 8px; margin-left: 6px; white-space: nowrap; }
+.nav { display: flex; gap: 8px; align-items: center; }
