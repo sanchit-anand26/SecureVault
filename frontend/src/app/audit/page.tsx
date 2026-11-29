@@ -14,6 +14,8 @@ const LABELS: Record<string, string> = {
   item_created: "Item added",
   item_updated: "Item edited",
   item_deleted: "Item deleted",
+  password_changed: "Master password changed",
+  sessions_revoked: "Signed out of all sessions",
 };
 
 export default function AuditPage() {

@@ -76,3 +76,20 @@ export interface AuditLogEntry {
 
 export const getAuditLogs = (token: string, limit = 100) =>
   request<AuditLogEntry[]>(`/audit/logs?limit=${limit}`, { token });
+
+export interface ChangePasswordBody {
+  current_auth_key: string;
+  new_kdf_salt: string;
+  new_auth_key: string;
+  items: { id: number; ciphertext: string; iv: string }[];
+}
+
+export const changePassword = (token: string, body: ChangePasswordBody) =>
+  request<{ access_token: string }>("/account/change-password", {
+    method: "POST",
+    body,
+    token,
+  });
+
+export const logoutAll = (token: string) =>
+  request<void>("/account/logout-all", { method: "POST", token });
