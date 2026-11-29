@@ -11,6 +11,11 @@ A zero-knowledge password manager. Everything is encrypted in your browser, so t
 - Secure password generator (Web Crypto, no modulo bias)
 - Security score: weak, reused and old passwords (computed client-side)
 - Activity log with failed-login visibility, plus login throttling
+- Master password change that re-encrypts the whole vault in one atomic request
+- "Sign out everywhere" session revocation (token versioning)
+- Alembic database migrations, applied automatically on startup
+- Encrypted backup export and import (separate passphrase, duplicates skipped)
+- Search by name, username or website
 - Docker Compose setup and GitHub Actions CI
 
 ## Architecture
@@ -58,8 +63,7 @@ cd frontend && npm test
 Add images to `docs/screenshots/` and reference them here (login, vault with security score, activity page).
 
 ## Future work
-- Master password change and encrypted export/backup
 - Secure sharing (public-key crypto)
 - Argon2id via WASM instead of PBKDF2
-- Database migrations (Alembic) and 2FA
+- 2FA (TOTP)
 - Browser extension for autofill
