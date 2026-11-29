@@ -29,4 +29,10 @@ describe("matchesQuery", () => {
   it("handles items without a website", () => {
     expect(matchesQuery({ ...ITEM, url: undefined }, "nothing")).toBe(false);
   });
+
+  it("matches on tags", () => {
+    const tagged = { ...ITEM, tags: ["work", "git"] };
+    expect(matchesQuery(tagged, "WORK")).toBe(true);
+    expect(matchesQuery(ITEM, "work")).toBe(false);
+  });
 });
