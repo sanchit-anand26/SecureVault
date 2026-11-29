@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { generatePassword } from "@/lib/generator";
 import { passwordStrength, STRENGTH_LABELS } from "@/lib/strength";
+import { parseTags } from "@/lib/tags";
 import type { VaultItemData } from "@/lib/vault-crypto";
 
 interface Props {
@@ -24,24 +25,28 @@ export default function AddItemForm({
   const [username, setUsername] = useState(initial?.username ?? "");
   const [password, setPassword] = useState(initial?.password ?? "");
   const [url, setUrl] = useState(initial?.url ?? "");
+  const [tags, setTags] = useState(initial?.tags?.join(", ") ?? "");
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
+      const parsedTags = parseTags(tags);
       await onSubmit({
         title,
         username,
         password,
         url: url || undefined,
         notes: initial?.notes,
+        tags: parsedTags.length > 0 ? parsedTags : undefined,
       });
       if (!initial) {
         setTitle("");
         setUsername("");
         setPassword("");
         setUrl("");
+        setTags("");
       }
     } finally {
       setBusy(false);
@@ -78,6 +83,10 @@ export default function AddItemForm({
       <label className="field">
         <span>Website (optional)</span>
         <input value={url} onChange={(e) => setUrl(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Tags (optional, separated by commas)</span>
+        <input value={tags} placeholder="work, banking" onChange={(e) => setTags(e.target.value)} />
       </label>
       <div className="row">
         <button className="primary" type="submit" disabled={busy}>
