@@ -79,6 +79,9 @@ export default function AddItemForm({
             Strength: {STRENGTH_LABELS[passwordStrength(password)]}
           </small>
         )}
+        {initial?.history?.some((h) => h.password === password) && (
+          <small className="error"> You used this password on this item before.</small>
+        )}
       </label>
       <label className="field">
         <span>Website (optional)</span>
