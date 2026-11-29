@@ -17,6 +17,12 @@ interface BackupFile {
   ciphertext: string; // base64, AES-256-GCM
 }
 
+function isHistoryEntry(v: unknown): boolean {
+  if (typeof v !== "object" || v === null) return false;
+  const o = v as Record<string, unknown>;
+  return typeof o.password === "string" && typeof o.replacedAt === "string";
+}
+
 export function isVaultItemData(v: unknown): v is VaultItemData {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
@@ -27,7 +33,9 @@ export function isVaultItemData(v: unknown): v is VaultItemData {
     (o.url === undefined || typeof o.url === "string") &&
     (o.notes === undefined || typeof o.notes === "string") &&
     (o.tags === undefined ||
-      (Array.isArray(o.tags) && o.tags.every((t) => typeof t === "string")))
+      (Array.isArray(o.tags) && o.tags.every((t) => typeof t === "string"))) &&
+    (o.history === undefined ||
+      (Array.isArray(o.history) && o.history.every(isHistoryEntry)))
   );
 }
 

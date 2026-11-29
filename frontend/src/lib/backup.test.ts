@@ -53,5 +53,9 @@ describe("isVaultItemData", () => {
     expect(isVaultItemData({ ...ITEMS[0], tags: ["a", "b"] })).toBe(true);
     expect(isVaultItemData({ ...ITEMS[0], tags: "a" })).toBe(false);
     expect(isVaultItemData({ ...ITEMS[0], tags: [1] })).toBe(false);
+    const entry = { password: "old", replacedAt: "2026-01-01T00:00:00.000Z" };
+    expect(isVaultItemData({ ...ITEMS[0], history: [entry] })).toBe(true);
+    expect(isVaultItemData({ ...ITEMS[0], history: [{ password: "old" }] })).toBe(false);
+    expect(isVaultItemData({ ...ITEMS[0], history: "old" })).toBe(false);
   });
 });
