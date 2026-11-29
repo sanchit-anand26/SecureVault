@@ -17,6 +17,7 @@ A zero-knowledge password manager. Everything is encrypted in your browser, so t
 - Encrypted backup export and import (separate passphrase, duplicates skipped)
 - Search by name, username, website or tag
 - Tags with filter chips (stored inside the encrypted item, so the server never sees them)
+- Password history per item (last 5, inside the encrypted item, can be cleared) and a warning when you reuse an old password
 - Optional breached-password check via Have I Been Pwned (k-anonymity: only a 5-character hash prefix is sent)
 - Auto-lock after inactivity (configurable) and clipboard auto-clear after copying a password
 - Docker Compose setup and GitHub Actions CI
