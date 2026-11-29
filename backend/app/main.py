@@ -3,15 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import models  # noqa: F401  (registers tables)
 from app.config import settings
-from app.database import Base, engine
-from app.routers import audit, auth, vault
+from app.migrate import run_migrations
+from app.routers import account, audit, auth, vault
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    run_migrations()
     yield
 
 
@@ -23,6 +22,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router)
+app.include_router(account.router)
 app.include_router(vault.router)
 app.include_router(audit.router)
 
