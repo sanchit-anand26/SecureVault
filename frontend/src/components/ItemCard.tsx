@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import AddItemForm from "./AddItemForm";
+import { copySecret } from "@/lib/clipboard";
 import type { VaultItemData } from "@/lib/vault-crypto";
 
 export default function ItemCard({
@@ -24,7 +25,7 @@ export default function ItemCard({
   }
 
   async function copy(text: string) {
-    await navigator.clipboard.writeText(text);
+    await copySecret(text); // clears the clipboard again after 30 seconds
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
