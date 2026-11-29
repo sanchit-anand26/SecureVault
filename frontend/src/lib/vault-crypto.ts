@@ -1,5 +1,10 @@
 import { fromBase64, toBase64 } from "./encoding";
 
+export interface PasswordHistoryEntry {
+  password: string;
+  replacedAt: string; // ISO date when this password was replaced
+}
+
 export interface VaultItemData {
   title: string;
   username: string;
@@ -7,6 +12,7 @@ export interface VaultItemData {
   url?: string;
   notes?: string;
   tags?: string[]; // lives inside the encrypted blob, so the server never sees it
+  history?: PasswordHistoryEntry[]; // previous passwords of this item, newest first
 }
 
 export interface EncryptedItem {
