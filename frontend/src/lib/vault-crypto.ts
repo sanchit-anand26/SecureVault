@@ -6,6 +6,7 @@ export interface VaultItemData {
   password: string;
   url?: string;
   notes?: string;
+  tags?: string[]; // lives inside the encrypted blob, so the server never sees it
 }
 
 export interface EncryptedItem {
