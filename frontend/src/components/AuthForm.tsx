@@ -9,7 +9,7 @@ import { useSession } from "@/lib/session";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
-  const { setSession } = useSession();
+  const { setSession, lockReason } = useSession();
   const isSignup = mode === "signup";
 
   const [email, setEmail] = useState("");
@@ -60,6 +60,12 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <p className="notice">
           There is no password recovery. If you lose your master password, your
           vault cannot be opened by anyone, including us.
+        </p>
+      )}
+      {!isSignup && lockReason === "idle" && (
+        <p className="notice" role="status">
+          Your vault was locked because you were inactive. Enter your master password
+          to unlock it.
         </p>
       )}
       <form className="card" onSubmit={onSubmit}>
