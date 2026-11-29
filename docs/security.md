@@ -13,6 +13,7 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - **Auto-lock:** the vault locks after inactivity (5 minutes by default, configurable up to 1 hour, never disabled). The key and token are dropped from memory, and the login page explains why.
 - **Clipboard auto-clear:** a copied password is removed from the clipboard after 30 seconds, or immediately when the vault locks or you log out.
 - **Breached-password check (opt-in):** runs only when you click the button. For each password the browser sends just the first 5 characters of its SHA-1 hash to api.pwnedpasswords.com and compares the returned list locally, so the password and its full hash never leave the browser.
+- **Tags:** stored inside the encrypted item like every other field, so the server cannot read, count or index them. Filtering and search happen in the browser.
 - **Audit log:** signup, logins (success and failure) and item changes, visible to the account owner. Never stores secrets.
 - **Short-lived tokens:** JWT valid for 30 minutes (configurable). The token and encryption key live in memory only; a page refresh locks the vault.
 - **CORS** limited to configured origins. **Containers** run as non-root users.
