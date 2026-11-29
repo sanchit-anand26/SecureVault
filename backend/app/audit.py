@@ -9,6 +9,8 @@ LOGIN_FAILED = "login_failed"
 ITEM_CREATED = "item_created"
 ITEM_UPDATED = "item_updated"
 ITEM_DELETED = "item_deleted"
+PASSWORD_CHANGED = "password_changed"
+SESSIONS_REVOKED = "sessions_revoked"
 
 
 def log_event(
