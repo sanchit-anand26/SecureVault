@@ -12,6 +12,7 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - **Encrypted backups:** exported in the browser and encrypted with a separate passphrase (PBKDF2 + HKDF + AES-256-GCM, random salt and IV). The file is useless without the passphrase, and plaintext never leaves the browser.
 - **Auto-lock:** the vault locks after inactivity (5 minutes by default, configurable up to 1 hour, never disabled). The key and token are dropped from memory, and the login page explains why.
 - **Clipboard auto-clear:** a copied password is removed from the clipboard after 30 seconds, or immediately when the vault locks or you log out.
+- **Breached-password check (opt-in):** runs only when you click the button. For each password the browser sends just the first 5 characters of its SHA-1 hash to api.pwnedpasswords.com and compares the returned list locally, so the password and its full hash never leave the browser.
 - **Audit log:** signup, logins (success and failure) and item changes, visible to the account owner. Never stores secrets.
 - **Short-lived tokens:** JWT valid for 30 minutes (configurable). The token and encryption key live in memory only; a page refresh locks the vault.
 - **CORS** limited to configured origins. **Containers** run as non-root users.
@@ -22,6 +23,7 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - Throttling is per IP, so users behind one shared IP share the limit.
 - No HTTPS in the provided Docker setup. Put a TLS-terminating proxy (Caddy, Nginx) in front for any real deployment.
 - No refresh tokens or 2FA yet.
+- The breach check contacts a third party. It learns your IP and when you checked, and the responses are not padded, so response sizes could hint at which prefixes were requested.
 - Clipboard clearing overwrites the clipboard with an empty value, even if you copied something else in between, and browsers may block it while the tab is unfocused.
 - Import is not transactional: a network failure can leave a partial import. Importing the same file again is safe because exact duplicates are skipped.
 - Migrations run automatically on startup, which is fine for one instance. With several instances, run `alembic upgrade head` once as a deploy step instead.
