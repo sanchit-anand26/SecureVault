@@ -16,6 +16,7 @@ A zero-knowledge password manager. Everything is encrypted in your browser, so t
 - Alembic database migrations, applied automatically on startup
 - Encrypted backup export and import (separate passphrase, duplicates skipped)
 - Search by name, username or website
+- Auto-lock after inactivity (configurable) and clipboard auto-clear after copying a password
 - Docker Compose setup and GitHub Actions CI
 
 ## Architecture

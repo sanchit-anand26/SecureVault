@@ -10,6 +10,8 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - **Master password change:** needs the current password, re-encrypts every item in the browser, and the server swaps salt, auth hash and all ciphertexts in one transaction (rejects the request if any item is missing).
 - **Session revocation:** every token carries a version number. Changing the master password or using "Sign out everywhere" bumps it, which invalidates all existing tokens at once.
 - **Encrypted backups:** exported in the browser and encrypted with a separate passphrase (PBKDF2 + HKDF + AES-256-GCM, random salt and IV). The file is useless without the passphrase, and plaintext never leaves the browser.
+- **Auto-lock:** the vault locks after inactivity (5 minutes by default, configurable up to 1 hour, never disabled). The key and token are dropped from memory, and the login page explains why.
+- **Clipboard auto-clear:** a copied password is removed from the clipboard after 30 seconds, or immediately when the vault locks or you log out.
 - **Audit log:** signup, logins (success and failure) and item changes, visible to the account owner. Never stores secrets.
 - **Short-lived tokens:** JWT valid for 30 minutes (configurable). The token and encryption key live in memory only; a page refresh locks the vault.
 - **CORS** limited to configured origins. **Containers** run as non-root users.
@@ -20,6 +22,7 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - Throttling is per IP, so users behind one shared IP share the limit.
 - No HTTPS in the provided Docker setup. Put a TLS-terminating proxy (Caddy, Nginx) in front for any real deployment.
 - No refresh tokens or 2FA yet.
+- Clipboard clearing overwrites the clipboard with an empty value, even if you copied something else in between, and browsers may block it while the tab is unfocused.
 - Import is not transactional: a network failure can leave a partial import. Importing the same file again is safe because exact duplicates are skipped.
 - Migrations run automatically on startup, which is fine for one instance. With several instances, run `alembic upgrade head` once as a deploy step instead.
 - The default `SECRET_KEY` is for local development only. Docker Compose refuses to start without one.
