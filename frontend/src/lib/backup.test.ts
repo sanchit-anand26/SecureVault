@@ -6,7 +6,7 @@ vi.setConfig({ testTimeout: 30000 });
 
 const ITEMS = [
   { title: "GitHub", username: "me", password: "s3cret-one" },
-  { title: "Bank", username: "me", password: "s3cret-two", url: "https://bank.example", notes: "n" },
+  { title: "Bank", username: "me", password: "s3cret-two", url: "https://bank.example", notes: "n", tags: ["banking"] },
 ];
 const PASS = "backup-passphrase-1";
 
@@ -50,5 +50,8 @@ describe("isVaultItemData", () => {
     expect(isVaultItemData({ title: "x", username: "y" })).toBe(false);
     expect(isVaultItemData({ title: "x", username: "y", password: 1 })).toBe(false);
     expect(isVaultItemData(null)).toBe(false);
+    expect(isVaultItemData({ ...ITEMS[0], tags: ["a", "b"] })).toBe(true);
+    expect(isVaultItemData({ ...ITEMS[0], tags: "a" })).toBe(false);
+    expect(isVaultItemData({ ...ITEMS[0], tags: [1] })).toBe(false);
   });
 });

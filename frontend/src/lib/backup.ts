@@ -25,7 +25,9 @@ export function isVaultItemData(v: unknown): v is VaultItemData {
     typeof o.username === "string" &&
     typeof o.password === "string" &&
     (o.url === undefined || typeof o.url === "string") &&
-    (o.notes === undefined || typeof o.notes === "string")
+    (o.notes === undefined || typeof o.notes === "string") &&
+    (o.tags === undefined ||
+      (Array.isArray(o.tags) && o.tags.every((t) => typeof t === "string")))
   );
 }
 
