@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AddItemForm from "@/components/AddItemForm";
 import ItemCard from "@/components/ItemCard";
-import SecurityScore from "@/components/SecurityScore";
+import SecurityScore, { type BreachCheckState } from "@/components/SecurityScore";
 import { ApiError, createItem, deleteItem, listItems, updateItem } from "@/lib/api";
 import { parseServerDate } from "@/lib/dates";
+import { checkBreaches } from "@/lib/breach";
 import { matchesQuery } from "@/lib/search";
 import { useSession } from "@/lib/session";
 import { decryptItem, encryptItem, type VaultItemData } from "@/lib/vault-crypto";
@@ -25,6 +26,8 @@ export default function VaultPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [breached, setBreached] = useState<ReadonlySet<number>>(new Set());
+  const [breachCheck, setBreachCheck] = useState<BreachCheckState>("idle");
 
   const lock = useCallback(() => {
     setSession(null);
@@ -70,17 +73,34 @@ export default function VaultPage() {
       analyzeVault(
         entries.flatMap((e) =>
           e.data ? [{ id: e.id, password: e.data.password, updatedAt: e.updatedAt }] : []
-        )
+        ),
+        new Date(),
+        breached
       ),
-    [entries]
+    [entries, breached]
   );
 
   function flagsFor(id: number): string[] {
     return [
+      report.breached.includes(id) && "Breached",
       report.weak.includes(id) && "Weak",
       report.reused.includes(id) && "Reused",
       report.old.includes(id) && "Old",
     ].filter((f): f is string => typeof f === "string");
+  }
+
+  async function runBreachCheck() {
+    setBreachCheck("running");
+    try {
+      const items = entries.flatMap((e) =>
+        e.data ? [{ id: e.id, password: e.data.password }] : []
+      );
+      const counts = await checkBreaches(items);
+      setBreached(new Set([...counts].filter(([, n]) => n > 0).map(([id]) => id)));
+      setBreachCheck("done");
+    } catch {
+      setBreachCheck("error");
+    }
   }
 
   async function onAdd(data: VaultItemData) {
@@ -97,6 +117,12 @@ export default function VaultPage() {
     if (!session) return;
     try {
       await updateItem(session.token, id, await encryptItem(session.encKey, data));
+      // The password may have changed, so its earlier breach result no longer applies.
+      setBreached((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
       await load();
     } catch (err) {
       handleError(err);
@@ -134,7 +160,12 @@ export default function VaultPage() {
         </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      <SecurityScore report={report} total={entries.filter((e) => e.data).length} />
+      <SecurityScore
+        report={report}
+        total={entries.filter((e) => e.data).length}
+        breachCheck={breachCheck}
+        onCheckBreaches={runBreachCheck}
+      />
       <AddItemForm onSubmit={onAdd} />
       {entries.length > 0 && (
         <label className="field">
