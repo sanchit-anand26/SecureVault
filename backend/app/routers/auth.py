@@ -27,9 +27,9 @@ def get_current_user(
     creds: HTTPAuthorizationCredentials = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    user_id = decode_access_token(creds.credentials)
-    user = db.get(User, user_id) if user_id else None
-    if not user:
+    decoded = decode_access_token(creds.credentials)
+    user = db.get(User, decoded[0]) if decoded else None
+    if not user or user.token_version != decoded[1]:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
     return user
 
@@ -66,7 +66,7 @@ def signup(data: SignupIn, request: Request, db: Session = Depends(get_db)):
     log_event(db, SIGNUP, user.id, request)
     db.commit()
     db.refresh(user)
-    return TokenOut(access_token=create_access_token(user.id))
+    return TokenOut(access_token=create_access_token(user.id, user.token_version))
 
 
 @router.get("/salt", response_model=SaltOut)
@@ -91,7 +91,7 @@ def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
     log_event(db, LOGIN_SUCCESS, user.id, request)
     db.commit()
-    return TokenOut(access_token=create_access_token(user.id))
+    return TokenOut(access_token=create_access_token(user.id, user.token_version))
 
 
 @router.get("/me", response_model=UserOut)
