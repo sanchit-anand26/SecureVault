@@ -10,6 +10,7 @@ import { ApiError, createItem, deleteItem, listItems, updateItem } from "@/lib/a
 import { parseServerDate } from "@/lib/dates";
 import { checkBreaches } from "@/lib/breach";
 import { matchesQuery } from "@/lib/search";
+import { collectTags, hasTag } from "@/lib/tags";
 import { useSession } from "@/lib/session";
 import { decryptItem, encryptItem, type VaultItemData } from "@/lib/vault-crypto";
 import { analyzeVault } from "@/lib/vault-health";
@@ -26,6 +27,7 @@ export default function VaultPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [activeTag, setActiveTag] = useState<string | null>(null);
   const [breached, setBreached] = useState<ReadonlySet<number>>(new Set());
   const [breachCheck, setBreachCheck] = useState<BreachCheckState>("idle");
 
@@ -139,8 +141,13 @@ export default function VaultPage() {
     }
   }
 
+  const tagCounts = collectTags(entries.flatMap((e) => (e.data ? [e.data] : [])));
+  // Ignore a selected tag once no item has it anymore (after an edit or delete).
+  const tag = tagCounts.some((t) => t.tag === activeTag) ? activeTag : null;
   const visible = entries.filter((e) =>
-    e.data ? matchesQuery(e.data, query) : query.trim() === ""
+    e.data
+      ? matchesQuery(e.data, query) && hasTag(e.data, tag)
+      : query.trim() === "" && tag === null
   );
 
   if (!session) return null;
@@ -170,9 +177,22 @@ export default function VaultPage() {
       {entries.length > 0 && (
         <label className="field">
           <span>Search</span>
-          <input type="search" value={query} placeholder="Name, username or website"
+          <input type="search" value={query} placeholder="Name, username, website or tag"
             onChange={(e) => setQuery(e.target.value)} />
         </label>
+      )}
+      {tagCounts.length > 0 && (
+        <div className="chips" role="group" aria-label="Filter by tag">
+          <button className="chip" aria-pressed={tag === null} onClick={() => setActiveTag(null)}>
+            All
+          </button>
+          {tagCounts.map((t) => (
+            <button key={t.tag} className="chip" aria-pressed={tag === t.tag}
+              onClick={() => setActiveTag(t.tag)}>
+              {t.tag} ({t.count})
+            </button>
+          ))}
+        </div>
       )}
       {entries.length === 0 ? (
         <p className="muted">Nothing saved yet. Add your first item above.</p>
