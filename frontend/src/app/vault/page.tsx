@@ -8,6 +8,7 @@ import ItemCard from "@/components/ItemCard";
 import SecurityScore from "@/components/SecurityScore";
 import { ApiError, createItem, deleteItem, listItems, updateItem } from "@/lib/api";
 import { parseServerDate } from "@/lib/dates";
+import { matchesQuery } from "@/lib/search";
 import { useSession } from "@/lib/session";
 import { decryptItem, encryptItem, type VaultItemData } from "@/lib/vault-crypto";
 import { analyzeVault } from "@/lib/vault-health";
@@ -23,6 +24,7 @@ export default function VaultPage() {
   const { session, setSession } = useSession();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
 
   const lock = useCallback(() => {
     setSession(null);
@@ -111,6 +113,10 @@ export default function VaultPage() {
     }
   }
 
+  const visible = entries.filter((e) =>
+    e.data ? matchesQuery(e.data, query) : query.trim() === ""
+  );
+
   if (!session) return null;
 
   return (
@@ -122,16 +128,27 @@ export default function VaultPage() {
         </div>
         <div className="nav">
           <Link href="/audit">Activity</Link>
+          <Link href="/backup">Backup</Link>
+          <Link href="/settings">Settings</Link>
           <button onClick={() => { setSession(null); router.push("/"); }}>Log out</button>
         </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <SecurityScore report={report} total={entries.filter((e) => e.data).length} />
       <AddItemForm onSubmit={onAdd} />
+      {entries.length > 0 && (
+        <label className="field">
+          <span>Search</span>
+          <input type="search" value={query} placeholder="Name, username or website"
+            onChange={(e) => setQuery(e.target.value)} />
+        </label>
+      )}
       {entries.length === 0 ? (
         <p className="muted">Nothing saved yet. Add your first item above.</p>
+      ) : visible.length === 0 ? (
+        <p className="muted">No items match your search.</p>
       ) : (
-        entries.map((e) => (
+        visible.map((e) => (
           <ItemCard
             key={e.id}
             data={e.data}
