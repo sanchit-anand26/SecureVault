@@ -55,3 +55,4 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .meter > div { height: 100%; background: var(--accent); }
 .flag { font-size: 0.8rem; border: 1px solid var(--danger); color: var(--danger); border-radius: 999px; padding: 0 8px; margin-left: 6px; white-space: nowrap; }
 .nav { display: flex; gap: 8px; align-items: center; }
+select { width: 100%; padding: 9px 10px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }

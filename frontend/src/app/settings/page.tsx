@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { ApiError, changePassword, getSalt, listItems, logoutAll } from "@/lib/api";
 import { deriveKeys, generateSalt } from "@/lib/keys";
 import { ReencryptError, reencryptItems } from "@/lib/rotate-keys";
+import { AUTOLOCK_OPTIONS } from "@/lib/preferences";
 import { useSession } from "@/lib/session";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { session, setSession } = useSession();
+  const { session, setSession, autoLockMinutes, setAutoLockMinutes } = useSession();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -126,6 +127,24 @@ export default function SettingsPage() {
           {busy ? "Re-encrypting..." : "Change master password"}
         </button>
       </form>
+      <section className="card">
+        <h2>Auto-lock</h2>
+        <p className="muted">
+          Locks the vault after this much time without activity. You will need your
+          master password to unlock it again.
+        </p>
+        <label className="field">
+          <span>Lock after</span>
+          <select value={autoLockMinutes}
+            onChange={(e) => setAutoLockMinutes(Number(e.target.value))}>
+            {AUTOLOCK_OPTIONS.map((m) => (
+              <option key={m} value={m}>
+                {m === 60 ? "1 hour" : `${m} minute${m === 1 ? "" : "s"}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
       <section className="card">
         <h2>Sessions</h2>
         <p className="muted">
