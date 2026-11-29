@@ -19,6 +19,8 @@ class User(Base):
     kdf_salt: Mapped[str] = mapped_column(String(64))
     # Argon2 hash of the client-derived auth key (never the master password).
     auth_hash: Mapped[str] = mapped_column(String(255))
+    # Bumped to invalidate every token issued before (password change, sign out everywhere).
+    token_version: Mapped[int] = mapped_column(default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
     )
