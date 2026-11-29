@@ -19,7 +19,7 @@ describe("analyzeVault", () => {
       ],
       NOW
     );
-    expect(r).toEqual({ score: 100, weak: [], reused: [], old: [] });
+    expect(r).toEqual({ score: 100, weak: [], reused: [], old: [], breached: [] });
   });
 
   it("flags reused passwords on every item that shares them", () => {
@@ -46,5 +46,25 @@ describe("analyzeVault", () => {
     expect(r.weak).toEqual([1]);
     expect(r.old).toEqual([2]);
     expect(r.score).toBe(35);
+  });
+
+  it("flags breached passwords and scores them as worst", () => {
+    const r = analyzeVault(
+      [{ id: 1, password: STRONG_A, updatedAt: daysAgo(1) }],
+      NOW,
+      new Set([1])
+    );
+    expect(r.breached).toEqual([1]);
+    expect(r.score).toBe(0);
+  });
+
+  it("ignores breached ids that are not in the vault", () => {
+    const r = analyzeVault(
+      [{ id: 1, password: STRONG_A, updatedAt: daysAgo(1) }],
+      NOW,
+      new Set([99])
+    );
+    expect(r.breached).toEqual([]);
+    expect(r.score).toBe(100);
   });
 });
