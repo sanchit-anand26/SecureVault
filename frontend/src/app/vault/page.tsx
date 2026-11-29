@@ -9,6 +9,7 @@ import SecurityScore, { type BreachCheckState } from "@/components/SecurityScore
 import { ApiError, createItem, deleteItem, listItems, updateItem } from "@/lib/api";
 import { parseServerDate } from "@/lib/dates";
 import { checkBreaches } from "@/lib/breach";
+import { recordPasswordChange } from "@/lib/password-history";
 import { matchesQuery } from "@/lib/search";
 import { collectTags, hasTag } from "@/lib/tags";
 import { useSession } from "@/lib/session";
@@ -118,7 +119,10 @@ export default function VaultPage() {
   async function onEdit(id: number, data: VaultItemData) {
     if (!session) return;
     try {
-      await updateItem(session.token, id, await encryptItem(session.encKey, data));
+      // Keeps the old password in the item's history when the password changed.
+      const previous = entries.find((e) => e.id === id)?.data;
+      const toSave = previous ? recordPasswordChange(previous, data) : data;
+      await updateItem(session.token, id, await encryptItem(session.encKey, toSave));
       // The password may have changed, so its earlier breach result no longer applies.
       setBreached((prev) => {
         const next = new Set(prev);
