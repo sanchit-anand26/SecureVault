@@ -3,7 +3,7 @@
 import { useState } from "react";
 import AddItemForm from "./AddItemForm";
 import { copySecret } from "@/lib/clipboard";
-import type { VaultItemData } from "@/lib/vault-crypto";
+import type { PasswordHistoryEntry, VaultItemData } from "@/lib/vault-crypto";
 
 export default function ItemCard({
   data,
@@ -19,9 +19,17 @@ export default function ItemCard({
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   function confirmDelete() {
     if (window.confirm("Delete this item? This cannot be undone.")) onDelete();
+  }
+
+  async function clearHistory() {
+    if (!data) return;
+    if (window.confirm("Remove all previous passwords of this item?")) {
+      await onEdit({ ...data, history: [] });
+    }
   }
 
   async function copy(text: string) {
@@ -78,6 +86,43 @@ export default function ItemCard({
           <button onClick={() => copy(data.password)}>{copied ? "Copied" : "Copy"}</button>
         </span>
       </div>
+      {data.history && data.history.length > 0 && (
+        <div>
+          <button onClick={() => setShowHistory(!showHistory)}>
+            {showHistory ? "Hide" : "Show"} previous passwords ({data.history.length})
+          </button>
+          {showHistory && (
+            <>
+              {data.history.map((h, i) => (
+                <HistoryRow key={`${h.replacedAt}-${i}`} entry={h} />
+              ))}
+              <button className="danger" onClick={clearHistory}>Clear history</button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HistoryRow({ entry }: { entry: PasswordHistoryEntry }) {
+  const [shown, setShown] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    await copySecret(entry.password);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+
+  return (
+    <div className="row spread">
+      <span className="muted">{new Date(entry.replacedAt).toLocaleDateString()}</span>
+      <span className="secret">{shown ? entry.password : "••••••••"}</span>
+      <span className="row">
+        <button onClick={() => setShown(!shown)}>{shown ? "Hide" : "Show"}</button>
+        <button onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+      </span>
     </div>
   );
 }
