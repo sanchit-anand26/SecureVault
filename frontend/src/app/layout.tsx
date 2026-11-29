@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import AutoLock from "@/components/AutoLock";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
 
@@ -11,7 +12,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <AutoLock />
+          {children}
+        </SessionProvider>
       </body>
     </html>
   );
