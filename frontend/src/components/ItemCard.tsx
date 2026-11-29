@@ -66,6 +66,9 @@ export default function ItemCard({
           <button className="danger" onClick={confirmDelete}>Delete</button>
         </span>
       </div>
+      {data.tags && data.tags.length > 0 && (
+        <p>{data.tags.map((t) => <span key={t} className="tag">{t}</span>)}</p>
+      )}
       {data.url && <p className="muted">{data.url}</p>}
       {data.username && <p className="muted">{data.username}</p>}
       <div className="row spread">
