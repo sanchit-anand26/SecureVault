@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { generatePassword } from "@/lib/generator";
+import { DEFAULT_OPTIONS, generatePassword, type GeneratorOptions } from "@/lib/generator";
 import { passwordStrength, STRENGTH_LABELS } from "@/lib/strength";
 import { parseTags } from "@/lib/tags";
+import GeneratorOptionsPanel from "./GeneratorOptionsPanel";
 import type { VaultItemData } from "@/lib/vault-crypto";
 
 interface Props {
@@ -26,6 +27,8 @@ export default function AddItemForm({
   const [password, setPassword] = useState(initial?.password ?? "");
   const [url, setUrl] = useState(initial?.url ?? "");
   const [tags, setTags] = useState(initial?.tags?.join(", ") ?? "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [genOptions, setGenOptions] = useState<GeneratorOptions>(DEFAULT_OPTIONS);
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
@@ -38,8 +41,9 @@ export default function AddItemForm({
         username,
         password,
         url: url || undefined,
-        notes: initial?.notes,
+        notes: notes.trim() ? notes : undefined,
         tags: parsedTags.length > 0 ? parsedTags : undefined,
+        favorite: initial?.favorite,
       });
       if (!initial) {
         setTitle("");
@@ -47,6 +51,7 @@ export default function AddItemForm({
         setPassword("");
         setUrl("");
         setTags("");
+        setNotes("");
       }
     } finally {
       setBusy(false);
@@ -70,7 +75,7 @@ export default function AddItemForm({
         <div className="row">
           <input required className="secret" value={password} autoComplete="off"
             onChange={(e) => setPassword(e.target.value)} />
-          <button type="button" onClick={() => setPassword(generatePassword())}>
+          <button type="button" onClick={() => setPassword(generatePassword(genOptions))}>
             Generate
           </button>
         </div>
@@ -83,6 +88,7 @@ export default function AddItemForm({
           <small className="error"> You used this password on this item before.</small>
         )}
       </label>
+      <GeneratorOptionsPanel options={genOptions} onChange={setGenOptions} />
       <label className="field">
         <span>Website (optional)</span>
         <input value={url} onChange={(e) => setUrl(e.target.value)} />
@@ -90,6 +96,10 @@ export default function AddItemForm({
       <label className="field">
         <span>Tags (optional, separated by commas)</span>
         <input value={tags} placeholder="work, banking" onChange={(e) => setTags(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Notes (optional, encrypted like everything else)</span>
+        <textarea rows={3} maxLength={5000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
       <div className="row">
         <button className="primary" type="submit" disabled={busy}>

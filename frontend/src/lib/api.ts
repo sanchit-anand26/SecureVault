@@ -116,3 +116,10 @@ export const disableTwoFactor = (token: string, current_auth_key: string, code: 
     body: { current_auth_key, code },
     token,
   });
+
+export const deleteAccount = (token: string, current_auth_key: string, code?: string) =>
+  request<void>("/account/delete", {
+    method: "POST",
+    body: code ? { current_auth_key, code } : { current_auth_key },
+    token,
+  });

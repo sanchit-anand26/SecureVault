@@ -3,26 +3,31 @@
 import { useState } from "react";
 import AddItemForm from "./AddItemForm";
 import { copySecret } from "@/lib/clipboard";
+import { relativeTime } from "@/lib/relative-time";
+import { normalizeUrl } from "@/lib/url";
 import type { PasswordHistoryEntry, VaultItemData } from "@/lib/vault-crypto";
 
 export default function ItemCard({
   data,
   flags,
+  updatedAt,
   onDelete,
   onEdit,
 }: {
   data: VaultItemData | null;
   flags: string[];
+  updatedAt?: Date;
   onDelete: () => void;
   onEdit: (data: VaultItemData) => Promise<void>;
 }) {
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [userCopied, setUserCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
   function confirmDelete() {
-    if (window.confirm("Delete this item? This cannot be undone.")) onDelete();
+    onDelete(); // the vault page offers an undo for a few seconds
   }
 
   async function clearHistory() {
@@ -30,6 +35,13 @@ export default function ItemCard({
     if (window.confirm("Remove all previous passwords of this item?")) {
       await onEdit({ ...data, history: [] });
     }
+  }
+
+  async function copyUsername() {
+    if (!data) return;
+    await navigator.clipboard.writeText(data.username);
+    setUserCopied(true);
+    setTimeout(() => setUserCopied(false), 1500);
   }
 
   async function copy(text: string) {
@@ -70,6 +82,11 @@ export default function ItemCard({
           {flags.map((f) => <span key={f} className="flag">{f}</span>)}
         </span>
         <span className="row">
+          <button aria-pressed={Boolean(data.favorite)} aria-label="Favorite"
+            title={data.favorite ? "Remove from favorites" : "Add to favorites"}
+            onClick={() => onEdit({ ...data, favorite: !data.favorite })}>
+            {data.favorite ? "★" : "☆"}
+          </button>
           <button onClick={() => setEditing(true)}>Edit</button>
           <button className="danger" onClick={confirmDelete}>Delete</button>
         </span>
@@ -77,8 +94,19 @@ export default function ItemCard({
       {data.tags && data.tags.length > 0 && (
         <p>{data.tags.map((t) => <span key={t} className="tag">{t}</span>)}</p>
       )}
-      {data.url && <p className="muted">{data.url}</p>}
-      {data.username && <p className="muted">{data.username}</p>}
+      {data.url && <Website url={data.url} />}
+      {data.username && (
+        <p className="row">
+          <span className="muted">{data.username}</span>
+          <button onClick={copyUsername}>{userCopied ? "Copied" : "Copy"}</button>
+        </p>
+      )}
+      {data.notes && (
+        <details>
+          <summary>Notes</summary>
+          <p className="notes">{data.notes}</p>
+        </details>
+      )}
       <div className="row spread">
         <span className="secret">{shown ? data.password : "••••••••••••"}</span>
         <span className="row">
@@ -100,6 +128,11 @@ export default function ItemCard({
             </>
           )}
         </div>
+      )}
+      {updatedAt && (
+        <p className="muted">
+          <small>Updated {relativeTime(updatedAt)}</small>
+        </p>
       )}
     </div>
   );
@@ -124,5 +157,19 @@ function HistoryRow({ entry }: { entry: PasswordHistoryEntry }) {
         <button onClick={copy}>{copied ? "Copied" : "Copy"}</button>
       </span>
     </div>
+  );
+}
+
+/** Only http(s) addresses become links, so a stored "javascript:..." value stays inert text. */
+function Website({ url }: { url: string }) {
+  const href = normalizeUrl(url);
+  return (
+    <p className="muted">
+      {href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">{url}</a>
+      ) : (
+        url
+      )}
+    </p>
   );
 }
