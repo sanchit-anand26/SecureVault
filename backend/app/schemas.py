@@ -88,3 +88,8 @@ class TwoFactorEnabledOut(BaseModel):
 class TwoFactorDisableIn(BaseModel):
     current_auth_key: str = Field(min_length=32, max_length=256)
     code: str = Field(min_length=6, max_length=32)
+
+
+class DeleteAccountIn(BaseModel):
+    current_auth_key: str = Field(min_length=32, max_length=256)
+    code: str | None = Field(default=None, max_length=32)  # needed when 2FA is on
