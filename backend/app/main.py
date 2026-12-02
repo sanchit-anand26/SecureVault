@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.migrate import run_migrations
-from app.routers import account, audit, auth, vault
+from app.routers import account, audit, auth, two_factor, vault
 
 
 @asynccontextmanager
@@ -23,6 +23,7 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(account.router)
+app.include_router(two_factor.router)
 app.include_router(vault.router)
 app.include_router(audit.router)
 
