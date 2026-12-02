@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ApiError, changePassword, getSalt, listItems, logoutAll } from "@/lib/api";
 import { deriveKeys, generateSalt } from "@/lib/keys";
 import { ReencryptError, reencryptItems } from "@/lib/rotate-keys";
+import TwoFactorCard from "@/components/TwoFactorCard";
 import { AUTOLOCK_OPTIONS } from "@/lib/preferences";
 import { useSession } from "@/lib/session";
 
@@ -127,6 +128,7 @@ export default function SettingsPage() {
           {busy ? "Re-encrypting..." : "Change master password"}
         </button>
       </form>
+      <TwoFactorCard />
       <section className="card">
         <h2>Auto-lock</h2>
         <p className="muted">
