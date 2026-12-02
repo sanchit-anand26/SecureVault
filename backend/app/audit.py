@@ -11,6 +11,9 @@ ITEM_UPDATED = "item_updated"
 ITEM_DELETED = "item_deleted"
 PASSWORD_CHANGED = "password_changed"
 SESSIONS_REVOKED = "sessions_revoked"
+TWO_FACTOR_ENABLED = "two_factor_enabled"
+TWO_FACTOR_DISABLED = "two_factor_disabled"
+RECOVERY_CODE_USED = "recovery_code_used"
 
 
 def log_event(

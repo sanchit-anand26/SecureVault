@@ -14,6 +14,7 @@ class SignupIn(BaseModel):
 class LoginIn(BaseModel):
     email: str = Field(max_length=255)
     auth_key: str = Field(min_length=32, max_length=256)
+    totp_code: str | None = Field(default=None, max_length=32)  # 6-digit code or recovery code
 
 
 class SaltOut(BaseModel):
@@ -30,6 +31,7 @@ class UserOut(BaseModel):
 
     id: int
     email: str
+    two_factor_enabled: bool = False
 
 
 class VaultItemIn(BaseModel):
@@ -68,3 +70,21 @@ class ChangePasswordIn(BaseModel):
     new_auth_key: str = Field(min_length=32, max_length=256)
     # Every item of the user, re-encrypted with the new key.
     items: list[ReencryptedItem] = Field(max_length=5000)
+
+
+class TwoFactorSetupOut(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class TwoFactorCodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=32)
+
+
+class TwoFactorEnabledOut(BaseModel):
+    recovery_codes: list[str]
+
+
+class TwoFactorDisableIn(BaseModel):
+    current_auth_key: str = Field(min_length=32, max_length=256)
+    code: str = Field(min_length=6, max_length=32)
