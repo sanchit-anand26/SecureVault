@@ -57,7 +57,7 @@ describe("checkBreaches", () => {
     expect(urls).toHaveLength(2);
     for (const url of urls) {
       expect(url.split("/range/")[1]).toMatch(/^[0-9A-F]{5}$/);
-      expect(url).not.toContain("password");
+      expect(url).not.toContain("5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8");
     }
   });
 
