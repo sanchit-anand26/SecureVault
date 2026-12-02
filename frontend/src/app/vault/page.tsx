@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import AddItemForm from "@/components/AddItemForm";
 import ItemCard from "@/components/ItemCard";
@@ -10,7 +9,10 @@ import { ApiError, createItem, deleteItem, listItems, updateItem } from "@/lib/a
 import { parseServerDate } from "@/lib/dates";
 import { checkBreaches } from "@/lib/breach";
 import { recordPasswordChange } from "@/lib/password-history";
+import { DelayedActions } from "@/lib/delayed-actions";
+import { sortFavoritesFirst } from "@/lib/favorites";
 import { matchesQuery } from "@/lib/search";
+import { SORT_MODES, sortEntries, type SortMode } from "@/lib/sort";
 import { collectTags, hasTag } from "@/lib/tags";
 import { useSession } from "@/lib/session";
 import { decryptItem, encryptItem, type VaultItemData } from "@/lib/vault-crypto";
@@ -28,6 +30,18 @@ export default function VaultPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  // Items hidden while their delete is waiting out the undo window.
+  const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
+  const [undoToast, setUndoToast] = useState<{ id: number; title: string } | null>(null);
+  const [sortMode, setSortMode] = useState<SortMode>("name");
+  const actions = useRef(new DelayedActions());
+
+  // Leaving the page sends any delete that is still waiting, as the user intended.
+  useEffect(() => {
+    const pending = actions.current;
+    return () => pending.flushAll();
+  }, []);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [breached, setBreached] = useState<ReadonlySet<number>>(new Set());
   const [breachCheck, setBreachCheck] = useState<BreachCheckState>("idle");
@@ -63,6 +77,8 @@ export default function VaultPage() {
       setError("");
     } catch (err) {
       handleError(err);
+    } finally {
+      setLoaded(true);
     }
   }, [session, handleError]);
 
@@ -135,23 +151,59 @@ export default function VaultPage() {
     }
   }
 
-  async function onDelete(id: number) {
+  function showAgain(id: number) {
+    setHidden((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }
+
+  // The item disappears right away, but the request is only sent after the undo window.
+  function onDelete(id: number) {
     if (!session) return;
-    try {
-      await deleteItem(session.token, id);
-      setEntries((prev) => prev.filter((e) => e.id !== id));
-    } catch (err) {
-      handleError(err);
-    }
+    const token = session.token;
+    const title = entries.find((e) => e.id === id)?.data?.title ?? "Item";
+    setHidden((prev) => new Set(prev).add(id));
+    setUndoToast({ id, title });
+    actions.current.schedule(
+      id,
+      async () => {
+        try {
+          await deleteItem(token, id);
+          setEntries((prev) => prev.filter((e) => e.id !== id));
+          showAgain(id); // no longer in the list, so the hidden marker is not needed
+        } catch (err) {
+          showAgain(id); // delete failed: bring the item back instead of pretending it is gone
+          handleError(err);
+        } finally {
+          setUndoToast((t) => (t?.id === id ? null : t));
+        }
+      },
+      8000
+    );
+  }
+
+  function undoDelete() {
+    if (!undoToast) return;
+    if (actions.current.cancel(undoToast.id)) showAgain(undoToast.id);
+    setUndoToast(null);
   }
 
   const tagCounts = collectTags(entries.flatMap((e) => (e.data ? [e.data] : [])));
   // Ignore a selected tag once no item has it anymore (after an edit or delete).
   const tag = tagCounts.some((t) => t.tag === activeTag) ? activeTag : null;
-  const visible = entries.filter((e) =>
-    e.data
-      ? matchesQuery(e.data, query) && hasTag(e.data, tag)
-      : query.trim() === "" && tag === null
+  const visible = sortFavoritesFirst(
+    sortEntries(
+      entries
+        .filter((e) => !hidden.has(e.id))
+        .filter((e) =>
+          e.data
+            ? matchesQuery(e.data, query) && hasTag(e.data, tag)
+            : query.trim() === "" && tag === null
+        ),
+      sortMode
+    )
   );
 
   if (!session) return null;
@@ -163,12 +215,6 @@ export default function VaultPage() {
           <h1>Your vault</h1>
           <span className="muted">{session.email}</span>
         </div>
-        <div className="nav">
-          <Link href="/audit">Activity</Link>
-          <Link href="/backup">Backup</Link>
-          <Link href="/settings">Settings</Link>
-          <button onClick={() => { setSession(null); router.push("/"); }}>Log out</button>
-        </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <SecurityScore
@@ -179,11 +225,21 @@ export default function VaultPage() {
       />
       <AddItemForm onSubmit={onAdd} />
       {entries.length > 0 && (
-        <label className="field">
-          <span>Search</span>
-          <input type="search" value={query} placeholder="Name, username, website or tag"
-            onChange={(e) => setQuery(e.target.value)} />
-        </label>
+        <div className="row toolbar">
+          <label className="field grow">
+            <span>Search</span>
+            <input type="search" value={query} placeholder="Name, username, website or tag"
+              onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>Sort by</span>
+            <select value={sortMode} onChange={(e) => setSortMode(e.target.value as SortMode)}>
+              {SORT_MODES.map(([mode, label]) => (
+                <option key={mode} value={mode}>{label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       )}
       {tagCounts.length > 0 && (
         <div className="chips" role="group" aria-label="Filter by tag">
@@ -198,7 +254,9 @@ export default function VaultPage() {
           ))}
         </div>
       )}
-      {entries.length === 0 ? (
+      {!loaded ? (
+        <div className="card skeleton" aria-busy="true" aria-label="Loading your vault" />
+      ) : entries.every((e) => hidden.has(e.id)) ? (
         <p className="muted">Nothing saved yet. Add your first item above.</p>
       ) : visible.length === 0 ? (
         <p className="muted">No items match your search.</p>
@@ -208,10 +266,17 @@ export default function VaultPage() {
             key={e.id}
             data={e.data}
             flags={flagsFor(e.id)}
+            updatedAt={e.updatedAt}
             onDelete={() => onDelete(e.id)}
             onEdit={(d) => onEdit(e.id, d)}
           />
         ))
+      )}
+      {undoToast && (
+        <div className="toast" role="status">
+          <span>Deleted “{undoToast.title}”</span>
+          <button onClick={undoDelete}>Undo</button>
+        </div>
       )}
     </main>
   );
