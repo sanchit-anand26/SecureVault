@@ -5,11 +5,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.audit import LOGIN_FAILED, LOGIN_SUCCESS, SIGNUP, log_event
+from app.audit import LOGIN_FAILED, LOGIN_SUCCESS, RECOVERY_CODE_USED, SIGNUP, log_event
 from app.config import settings
 from app.database import get_db
 from app.models import AuditLog, User
 from app.schemas import LoginIn, SaltOut, SignupIn, TokenOut, UserOut
+from app.two_factor import verify_second_factor
 from app.security import (
     DUMMY_HASH,
     create_access_token,
@@ -89,11 +90,22 @@ def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
         log_event(db, LOGIN_FAILED, user.id if user else None, request)
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
+    method = None
+    if user.totp_enabled:
+        if not data.totp_code:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "two_factor_required")
+        method = verify_second_factor(user, data.totp_code)
+        if method is None:
+            log_event(db, LOGIN_FAILED, user.id, request)
+            db.commit()
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
     log_event(db, LOGIN_SUCCESS, user.id, request)
+    if method == "recovery":
+        log_event(db, RECOVERY_CODE_USED, user.id, request)
     db.commit()
     return TokenOut(access_token=create_access_token(user.id, user.token_version))
 
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
-    return user
+    return UserOut(id=user.id, email=user.email, two_factor_enabled=user.totp_enabled)
