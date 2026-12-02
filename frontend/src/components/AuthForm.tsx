@@ -6,6 +6,13 @@ import { useRouter } from "next/navigation";
 import { ApiError, getSalt, login, signup } from "@/lib/api";
 import { deriveKeys, generateSalt } from "@/lib/keys";
 import { useSession } from "@/lib/session";
+import { isValidCodeFormat } from "@/lib/two-factor";
+
+interface Pending {
+  encKey: CryptoKey;
+  authKey: string;
+  email: string;
+}
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
@@ -17,10 +24,46 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Set when the password was right but the account also needs a second-factor code.
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [code, setCode] = useState("");
+
+  function finish(token: string, encKey: CryptoKey, userEmail: string) {
+    setSession({ token, encKey, email: userEmail });
+    router.push("/vault");
+  }
+
+  function showError(err: unknown, wrongCredentials: string) {
+    if (err instanceof ApiError) {
+      setError(err.status === 401 ? wrongCredentials : err.message);
+    } else {
+      setError("Could not reach the server. Check that the backend is running.");
+    }
+  }
+
+  async function submitCode(p: Pending) {
+    if (!isValidCodeFormat(code)) {
+      setError("Enter the 6-digit code from your app, or a recovery code.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { access_token } = await login(p.email, p.authKey, code.trim());
+      finish(access_token, p.encKey, p.email);
+    } catch (err) {
+      showError(err, "That code is not valid.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    if (pending) {
+      await submitCode(pending);
+      return;
+    }
     if (isSignup) {
       if (password.length < 12) {
         setError("Master password must be at least 12 characters.");
@@ -37,20 +80,50 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       const cleanEmail = email.trim().toLowerCase();
       const salt = isSignup ? generateSalt() : (await getSalt(cleanEmail)).kdf_salt;
       const { encKey, authKey } = await deriveKeys(password, salt);
-      const { access_token } = isSignup
-        ? await signup(cleanEmail, salt, authKey)
-        : await login(cleanEmail, authKey);
-      setSession({ token: access_token, encKey, email: cleanEmail });
-      router.push("/vault");
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.status === 401 ? "Wrong email or master password." : err.message);
-      } else {
-        setError("Could not reach the server. Check that the backend is running.");
+      if (isSignup) {
+        const { access_token } = await signup(cleanEmail, salt, authKey);
+        finish(access_token, encKey, cleanEmail);
+        return;
       }
+      try {
+        const { access_token } = await login(cleanEmail, authKey);
+        finish(access_token, encKey, cleanEmail);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 403 && err.message === "two_factor_required") {
+          setPending({ encKey, authKey, email: cleanEmail });
+          return;
+        }
+        throw err;
+      }
+    } catch (err) {
+      showError(err, "Wrong email or master password.");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (pending) {
+    return (
+      <main className="page">
+        <h1>Two-factor authentication</h1>
+        <form className="card" onSubmit={onSubmit}>
+          <label className="field">
+            <span>Code from your authenticator app, or a recovery code</span>
+            <input autoFocus required inputMode="text" autoComplete="one-time-code"
+              value={code} onChange={(e) => setCode(e.target.value)} />
+          </label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <div className="row">
+            <button className="primary" type="submit" disabled={busy}>
+              {busy ? "Verifying..." : "Verify"}
+            </button>
+            <button type="button" onClick={() => { setPending(null); setCode(""); setError(""); }}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      </main>
+    );
   }
 
   return (
