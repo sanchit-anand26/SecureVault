@@ -15,8 +15,15 @@ A zero-knowledge password manager. Everything is encrypted in your browser, so t
 - "Sign out everywhere" session revocation (token versioning)
 - Alembic database migrations, applied automatically on startup
 - Two-factor authentication (TOTP) with QR setup, one-time recovery codes and replay protection
+- Account deletion that removes the account, vault items and activity log in one transaction
+- Security headers: strict Content-Security-Policy on the web app, no-store and hardening headers on the API
 - Encrypted backup export and import (separate passphrase, duplicates skipped)
-- Search by name, username, website or tag
+- Import from Chrome, Edge, Firefox, Bitwarden and 1Password CSV exports (parsed in the browser)
+- Search by name, username, website or tag, plus sorting (name, newest, recently updated)
+- Each item shows when it was last updated
+- Undo for deleted items (8 seconds) and favorites pinned to the top
+- Secure notes per item, one-click username copy and safe website links
+- Password generator options: length, character types, avoiding look-alike characters, with a randomness estimate
 - Tags with filter chips (stored inside the encrypted item, so the server never sees them)
 - Password history per item (last 5, inside the encrypted item, can be cleared) and a warning when you reuse an old password
 - Optional breached-password check via Have I Been Pwned (k-anonymity: only a 5-character hash prefix is sent)
@@ -62,6 +69,12 @@ npm run dev
 ```bash
 cd backend && pytest
 cd frontend && npm test
+```
+
+Run everything CI runs (backend tests, frontend tests, production build) with one command:
+```bash
+./scripts/check.sh      # macOS, Linux, Git Bash
+./scripts/check.ps1     # Windows PowerShell
 ```
 
 ## Screenshots

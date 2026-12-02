@@ -17,6 +17,10 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - **Password history:** when you change an item's password, the old one is kept (last 5) inside the same encrypted item, so you can recover it after a bad change. It can be cleared per item.
 - **Two-factor authentication (TOTP, RFC 6238):** verified against the RFC test vectors. The secret is encrypted at rest (Fernet, key derived from `SECRET_KEY`), a code can only be used once (replay protection), and wrong codes count toward login throttling. Turning it on needs a valid code first; turning it off needs the master password and a code.
 - **Recovery codes:** 8 one-time codes, shown once and stored only as HMAC hashes.
+- **Security headers:** the API sends `Cache-Control: no-store`, `nosniff`, no framing, no referrer, HSTS and a deny-everything CSP (JSON only). The web app sends a CSP that limits `connect-src` to its own API and `api.pwnedpasswords.com`, which limits where injected script could send data, plus `frame-ancestors 'none'`, `object-src 'none'` and `form-action 'self'`. Set `CSP_REPORT_ONLY=1` to log violations without blocking, and `ENABLE_DOCS=false` to hide the API docs in production.
+- **Safe website links:** only http(s) addresses are turned into links (`javascript:`, `data:` and similar stay plain text, as do addresses with embedded credentials), and links open with `noopener noreferrer`.
+- **Account deletion:** needs the master password (and a 2FA code when it is on) plus typing the email in the UI. Vault items, activity log and the account are removed in one transaction, and every token stops working immediately.
+- **CSV import:** exports from other password managers are parsed in the browser and encrypted item by item before upload, so the server never receives the plain-text file. Values are length-capped and nothing from the file is ever rendered as HTML.
 - **Audit log:** signup, logins (success and failure) and item changes, visible to the account owner. Never stores secrets.
 - **Short-lived tokens:** JWT valid for 30 minutes (configurable). The token and encryption key live in memory only; a page refresh locks the vault.
 - **CORS** limited to configured origins. **Containers** run as non-root users.
@@ -27,6 +31,10 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - Throttling is per IP, so users behind one shared IP share the limit.
 - No HTTPS in the provided Docker setup. Put a TLS-terminating proxy (Caddy, Nginx) in front for any real deployment.
 - No refresh tokens or WebAuthn/passkeys yet.
+- Undo works by delaying the delete request by 8 seconds. If you close the tab in that window the delete is never sent, so the item stays (nothing is lost, but it is not deleted either).
+- A CSV export from your old password manager holds every password in plain text on disk. Delete it (and empty the trash) right after importing.
+- Deleting an account does not touch backups you exported, or database backups kept by the hosting provider for their retention period.
+- The web app CSP still allows `'unsafe-inline'` scripts because Next.js injects inline bootstrap code. Moving to per-request nonces would remove that.
 - Rotating `SECRET_KEY` makes stored 2FA secrets unreadable, so affected users must log in with a recovery code and set 2FA up again. Keep `SECRET_KEY` stable.
 - Password history and encrypted backups both contain old passwords. After a breach, clear the item's history and make a fresh backup.
 - The breach check contacts a third party. It learns your IP and when you checked, and the responses are not padded, so response sizes could hint at which prefixes were requested.
