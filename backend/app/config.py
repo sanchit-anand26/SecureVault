@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     # Login throttling: max failed logins per IP inside the time window.
     login_max_failures: int = 10
     login_window_minutes: int = 15
+    # Set ENABLE_DOCS=false in production to hide /docs, /redoc and /openapi.json.
+    enable_docs: bool = True
 
     model_config = SettingsConfigDict(env_file=".env")
 
