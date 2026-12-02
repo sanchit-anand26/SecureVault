@@ -15,6 +15,8 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - **Breached-password check (opt-in):** runs only when you click the button. For each password the browser sends just the first 5 characters of its SHA-1 hash to api.pwnedpasswords.com and compares the returned list locally, so the password and its full hash never leave the browser.
 - **Tags:** stored inside the encrypted item like every other field, so the server cannot read, count or index them. Filtering and search happen in the browser.
 - **Password history:** when you change an item's password, the old one is kept (last 5) inside the same encrypted item, so you can recover it after a bad change. It can be cleared per item.
+- **Two-factor authentication (TOTP, RFC 6238):** verified against the RFC test vectors. The secret is encrypted at rest (Fernet, key derived from `SECRET_KEY`), a code can only be used once (replay protection), and wrong codes count toward login throttling. Turning it on needs a valid code first; turning it off needs the master password and a code.
+- **Recovery codes:** 8 one-time codes, shown once and stored only as HMAC hashes.
 - **Audit log:** signup, logins (success and failure) and item changes, visible to the account owner. Never stores secrets.
 - **Short-lived tokens:** JWT valid for 30 minutes (configurable). The token and encryption key live in memory only; a page refresh locks the vault.
 - **CORS** limited to configured origins. **Containers** run as non-root users.
@@ -24,7 +26,8 @@ See [crypto.md](crypto.md) for the encryption design. This page covers the rest 
 - IP is taken from the direct connection. Behind a reverse proxy, `X-Forwarded-For` must be handled for throttling and audit IPs to be accurate.
 - Throttling is per IP, so users behind one shared IP share the limit.
 - No HTTPS in the provided Docker setup. Put a TLS-terminating proxy (Caddy, Nginx) in front for any real deployment.
-- No refresh tokens or 2FA yet.
+- No refresh tokens or WebAuthn/passkeys yet.
+- Rotating `SECRET_KEY` makes stored 2FA secrets unreadable, so affected users must log in with a recovery code and set 2FA up again. Keep `SECRET_KEY` stable.
 - Password history and encrypted backups both contain old passwords. After a breach, clear the item's history and make a fresh backup.
 - The breach check contacts a third party. It learns your IP and when you checked, and the responses are not padded, so response sizes could hint at which prefixes were requested.
 - Clipboard clearing overwrites the clipboard with an empty value, even if you copied something else in between, and browsers may block it while the tab is unfocused.

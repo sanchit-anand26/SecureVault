@@ -14,6 +14,7 @@ A zero-knowledge password manager. Everything is encrypted in your browser, so t
 - Master password change that re-encrypts the whole vault in one atomic request
 - "Sign out everywhere" session revocation (token versioning)
 - Alembic database migrations, applied automatically on startup
+- Two-factor authentication (TOTP) with QR setup, one-time recovery codes and replay protection
 - Encrypted backup export and import (separate passphrase, duplicates skipped)
 - Search by name, username, website or tag
 - Tags with filter chips (stored inside the encrypted item, so the server never sees them)
@@ -69,5 +70,5 @@ Add images to `docs/screenshots/` and reference them here (login, vault with sec
 ## Future work
 - Secure sharing (public-key crypto)
 - Argon2id via WASM instead of PBKDF2
-- 2FA (TOTP)
+- WebAuthn / passkeys
 - Browser extension for autofill
