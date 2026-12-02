@@ -54,3 +54,17 @@ class AuditLogOut(BaseModel):
     event: str
     ip: str | None
     created_at: datetime
+
+
+class ReencryptedItem(BaseModel):
+    id: int
+    ciphertext: str = Field(min_length=1, max_length=20000)
+    iv: str = Field(min_length=12, max_length=32)
+
+
+class ChangePasswordIn(BaseModel):
+    current_auth_key: str = Field(min_length=32, max_length=256)
+    new_kdf_salt: str = Field(min_length=16, max_length=64)
+    new_auth_key: str = Field(min_length=32, max_length=256)
+    # Every item of the user, re-encrypted with the new key.
+    items: list[ReencryptedItem] = Field(max_length=5000)
