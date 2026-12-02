@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, changePassword, getSalt, listItems, logoutAll } from "@/lib/api";
 import { deriveKeys, generateSalt } from "@/lib/keys";
 import { ReencryptError, reencryptItems } from "@/lib/rotate-keys";
+import DeleteAccountCard from "@/components/DeleteAccountCard";
 import TwoFactorCard from "@/components/TwoFactorCard";
 import { AUTOLOCK_OPTIONS } from "@/lib/preferences";
 import { useSession } from "@/lib/session";
@@ -99,7 +99,6 @@ export default function SettingsPage() {
           <h1>Settings</h1>
           <span className="muted">{session.email}</span>
         </div>
-        <Link href="/vault">Back to vault</Link>
       </div>
       <form className="card" onSubmit={onSubmit}>
         <h2>Change master password</h2>
@@ -155,6 +154,7 @@ export default function SettingsPage() {
         </p>
         <button className="danger" onClick={signOutEverywhere}>Sign out everywhere</button>
       </section>
+      <DeleteAccountCard />
     </main>
   );
 }

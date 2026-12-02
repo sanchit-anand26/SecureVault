@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, createItem, listItems } from "@/lib/api";
 import { BackupError, createBackup, readBackup } from "@/lib/backup";
+import { CsvImportError, parseCredentialsCsv } from "@/lib/csv-import";
 import { mergeNew } from "@/lib/import-merge";
 import { useSession } from "@/lib/session";
 import { decryptItem, encryptItem, type VaultItemData } from "@/lib/vault-crypto";
@@ -42,7 +42,9 @@ export default function BackupPage() {
   const [importPass, setImportPass] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [fileKey, setFileKey] = useState(0);
-  const [busy, setBusy] = useState<"" | "export" | "import">("");
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvKey, setCsvKey] = useState(0);
+  const [busy, setBusy] = useState<"" | "export" | "import" | "csv">("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -54,7 +56,11 @@ export default function BackupPage() {
     if (err instanceof ApiError && err.status === 401) {
       setSession(null);
       router.replace("/login");
-    } else if (err instanceof ApiError || err instanceof BackupError) {
+    } else if (
+      err instanceof ApiError ||
+      err instanceof BackupError ||
+      err instanceof CsvImportError
+    ) {
       setError(err.message);
     } else {
       setError("Something went wrong. Check your connection and try again.");
@@ -124,6 +130,42 @@ export default function BackupPage() {
     }
   }
 
+  async function onImportCsv(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    if (!session) return;
+    if (!csvFile) {
+      setError("Choose a CSV file first.");
+      return;
+    }
+    setBusy("csv");
+    try {
+      const { items: incoming, skipped, format } = parseCredentialsCsv(await csvFile.text());
+      if (incoming.length === 0) {
+        setError("No logins were found in this file.");
+        return;
+      }
+      const { items: existing } = await decryptAll(session.token, session.encKey);
+      const fresh = mergeNew(existing, incoming);
+      for (const item of fresh) {
+        await createItem(session.token, await encryptItem(session.encKey, item));
+      }
+      setMessage(
+        `Imported ${plural(fresh.length, "item")} from ${format}. ` +
+          `Skipped ${plural(incoming.length - fresh.length, "duplicate")}` +
+          (skipped ? ` and ${plural(skipped, "row")} that were not logins` : "") +
+          ". Delete the CSV file now: it contains your passwords in plain text."
+      );
+      setCsvFile(null);
+      setCsvKey((k) => k + 1);
+    } catch (err) {
+      handleError(err);
+    } finally {
+      setBusy("");
+    }
+  }
+
   if (!session) return null;
 
   return (
@@ -133,7 +175,6 @@ export default function BackupPage() {
           <h1>Backup</h1>
           <span className="muted">Export and import your vault</span>
         </div>
-        <Link href="/vault">Back to vault</Link>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
@@ -172,6 +213,24 @@ export default function BackupPage() {
         </label>
         <button className="primary" type="submit" disabled={busy !== ""}>
           {busy === "import" ? "Importing..." : "Import backup"}
+        </button>
+      </form>
+
+      <form className="card" onSubmit={onImportCsv}>
+        <h2>Import from another password manager</h2>
+        <p className="notice">
+          Works with CSV exports from Chrome, Edge, Firefox, Bitwarden and 1Password.
+          The file is read in your browser and encrypted before it is uploaded, but
+          the CSV itself contains your passwords in plain text, so delete it after
+          importing.
+        </p>
+        <label className="field">
+          <span>CSV file</span>
+          <input key={csvKey} type="file" accept=".csv,text/csv" required
+            onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)} />
+        </label>
+        <button className="primary" type="submit" disabled={busy !== ""}>
+          {busy === "csv" ? "Importing..." : "Import CSV"}
         </button>
       </form>
     </main>

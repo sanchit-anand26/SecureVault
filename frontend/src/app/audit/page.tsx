@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, getAuditLogs, type AuditLogEntry } from "@/lib/api";
 import { parseServerDate } from "@/lib/dates";
@@ -53,7 +52,6 @@ export default function AuditPage() {
           <h1>Recent activity</h1>
           <span className="muted">Sign-ins and changes on your account</span>
         </div>
-        <Link href="/vault">Back to vault</Link>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {logs && logs.length === 0 && <p className="muted">No activity yet.</p>}
