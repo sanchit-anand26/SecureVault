@@ -15,6 +15,9 @@ def test_fresh_database_is_fully_created_and_rerun_is_safe(tmp_path):
     tables = set(sa.inspect(engine).get_table_names())
     assert {"users", "vault_items", "audit_logs"} <= tables
     assert "token_version" in columns(engine, "users")
+    assert {"totp_secret_enc", "totp_enabled", "totp_last_step", "recovery_codes"} <= set(
+        columns(engine, "users")
+    )
     engine.dispose()
 
 
@@ -34,6 +37,9 @@ def test_database_created_before_alembic_is_upgraded_without_data_loss(tmp_path)
     run_migrations(url)
 
     assert "token_version" in columns(engine, "users")
+    assert {"totp_secret_enc", "totp_enabled", "totp_last_step", "recovery_codes"} <= set(
+        columns(engine, "users")
+    )
     with engine.connect() as conn:
         row = conn.execute(sa.text("SELECT email, token_version FROM users WHERE id = 1")).one()
     assert tuple(row) == ("old@example.com", 0)

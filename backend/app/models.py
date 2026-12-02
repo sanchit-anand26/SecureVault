@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -21,6 +21,11 @@ class User(Base):
     auth_hash: Mapped[str] = mapped_column(String(255))
     # Bumped to invalidate every token issued before (password change, sign out everywhere).
     token_version: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Two-factor (TOTP). The secret is encrypted at rest; recovery codes are stored as HMAC hashes.
+    totp_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    totp_last_step: Mapped[int] = mapped_column(default=0, server_default="0")
+    recovery_codes: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON list of hashes
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
     )
