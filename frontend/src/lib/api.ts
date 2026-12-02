@@ -49,10 +49,10 @@ export const signup = (email: string, kdf_salt: string, auth_key: string) =>
     body: { email, kdf_salt, auth_key },
   });
 
-export const login = (email: string, auth_key: string) =>
+export const login = (email: string, auth_key: string, totp_code?: string) =>
   request<{ access_token: string }>("/auth/login", {
     method: "POST",
-    body: { email, auth_key },
+    body: totp_code ? { email, auth_key, totp_code } : { email, auth_key },
   });
 
 export const listItems = (token: string) =>
@@ -93,3 +93,26 @@ export const changePassword = (token: string, body: ChangePasswordBody) =>
 
 export const logoutAll = (token: string) =>
   request<void>("/account/logout-all", { method: "POST", token });
+
+export const getMe = (token: string) =>
+  request<{ id: number; email: string; two_factor_enabled: boolean }>("/auth/me", { token });
+
+export const setupTwoFactor = (token: string) =>
+  request<{ secret: string; otpauth_uri: string }>("/account/2fa/setup", {
+    method: "POST",
+    token,
+  });
+
+export const enableTwoFactor = (token: string, code: string) =>
+  request<{ recovery_codes: string[] }>("/account/2fa/enable", {
+    method: "POST",
+    body: { code },
+    token,
+  });
+
+export const disableTwoFactor = (token: string, current_auth_key: string, code: string) =>
+  request<void>("/account/2fa/disable", {
+    method: "POST",
+    body: { current_auth_key, code },
+    token,
+  });
