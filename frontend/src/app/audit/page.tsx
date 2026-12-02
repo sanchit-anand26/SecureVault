@@ -16,6 +16,9 @@ const LABELS: Record<string, string> = {
   item_deleted: "Item deleted",
   password_changed: "Master password changed",
   sessions_revoked: "Signed out of all sessions",
+  two_factor_enabled: "Two-factor authentication turned on",
+  two_factor_disabled: "Two-factor authentication turned off",
+  recovery_code_used: "Recovery code used to log in",
 };
 
 export default function AuditPage() {
